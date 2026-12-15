@@ -1,6 +1,10 @@
 # ReturnLoop
 
-Ride sharing around Kochi: request a ride, or post and browse ride pools.
+Ride sharing around Kochi.
+
+- **Get a Ride**: pick two Kochi locations and see the shortest route and distance. Your recent rides are listed below the form.
+- **Pooling**: offer a pool with a date and number of seats, search upcoming pools by route, join or leave someone's pool, and delete your own.
+- Log in is needed to book, post or join. Anyone can browse pools.
 
 Built with **Next.js** (pages and server code, written in TypeScript) and
 **Supabase** (database and user login). The original Flask version is kept in
@@ -17,6 +21,8 @@ You need [Node.js](https://nodejs.org) 20 or newer and a free
 2. **Create the tables.** In your project open *SQL Editor* → *New query*,
    paste in everything from [`supabase/schema.sql`](supabase/schema.sql), and
    click *Run*. You should see "Success. No rows returned".
+   If you update the code later, run the file again: it only adds what is
+   missing and keeps your data.
 3. **Tell Supabase where the app lives.** Open *Authentication* → *URL
    Configuration*. Set *Site URL* to `http://localhost:3000` and add
    `http://localhost:3000/auth/callback` under *Redirect URLs*.
@@ -52,6 +58,8 @@ Providers* → *Email* → *Confirm email*.
 | `app/globals.css` | Styles (same as the Flask version) |
 | `lib/supabase/server.ts` | Connects to Supabase and finds the logged-in user |
 | `lib/routes.ts` | Kochi map and Dijkstra shortest-route code |
+| `lib/dates.ts` | Date helpers (Kochi time zone) |
+| `components/` | Small pieces reused on several pages |
 | `proxy.ts` | Keeps users logged in between page loads |
 | `supabase/schema.sql` | Database tables and security rules |
 

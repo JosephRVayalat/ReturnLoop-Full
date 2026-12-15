@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Flash from "@/components/Flash";
+import { getCurrentUser } from "@/lib/supabase/server";
 import { login } from "../auth/actions";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  // Already logged in? Nothing to do here.
+  if (await getCurrentUser()) redirect("/");
+
   return (
     <section className="hero">
       <Flash params={await searchParams} />

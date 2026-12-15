@@ -344,3 +344,16 @@ footer p {
 .auth-form a {
     color: var(--primary-black);
 }
+
+.auth-form h2,
+.pooling-container h2 {
+    margin-bottom: 1.2rem;
+    color: var(--charcoal);
+}
+.card-actions {
+    margin-top: 0.8rem;
+}
+.ride-result a {
+    color: var(--primary-black);
+    font-weight: 600;
+}

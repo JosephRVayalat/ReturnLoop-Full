@@ -1,6 +1,6 @@
 // Map of Kochi locations and the road distance (km) between neighbours.
-// Carried over from the original Flask app. Like in the Flask app, this is
-// not used by any page yet.
+// Carried over from the original Flask app. Used to show the distance and
+// route for rides and pools.
 export const graph: Record<string, Record<string, number>> = {
   Aluva: { Edappally: 10, Kakkanad: 14 },
   Edappally: { Aluva: 10, Kaloor: 6, Kakkanad: 8 },
