@@ -89,3 +89,82 @@ drop policy if exists "Anyone can post a pool" on public.pooling;
 create policy "Anyone can post a pool" on public.pooling
   for insert to anon, authenticated
   with check (user_id is null or (select auth.uid()) = user_id);
+
+-- ---------------------------------------------------------------------------
+-- Part 2 changes. Everything above is from part 1; this section updates it.
+-- Safe to run on a fresh project or on one already set up with part 1.
+-- ---------------------------------------------------------------------------
+
+-- Rides remember the shortest-route distance.
+alter table public.rides add column if not exists distance_km numeric;
+
+-- Pools: how many seats are offered, and the route distance.
+alter table public.pooling add column if not exists seats smallint not null default 3
+  check (seats between 1 and 6);
+alter table public.pooling add column if not exists distance_km numeric;
+
+-- People who joined a pool.
+create table if not exists public.pool_members (
+  pool_id bigint not null references public.pooling (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (pool_id, user_id)
+);
+alter table public.pool_members enable row level security;
+
+-- Indexes keep the pages fast as the tables grow.
+create index if not exists rides_user_id_idx on public.rides (user_id, created_at desc);
+create index if not exists pooling_date_idx on public.pooling (date);
+create index if not exists pooling_user_id_idx on public.pooling (user_id);
+create index if not exists pool_members_user_id_idx on public.pool_members (user_id);
+
+-- You must now be logged in to request a ride or post a pool.
+drop policy if exists "Anyone can request a ride" on public.rides;
+drop policy if exists "Users create own rides" on public.rides;
+create policy "Users create own rides" on public.rides
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Anyone can post a pool" on public.pooling;
+drop policy if exists "Users create own pools" on public.pooling;
+create policy "Users create own pools" on public.pooling
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+-- You can delete your own pools.
+drop policy if exists "Users delete own pools" on public.pooling;
+create policy "Users delete own pools" on public.pooling
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Pool members: everyone can see who joined (for seat counts); you can only
+-- join or leave as yourself, not join your own pool, and not join a full pool.
+create or replace function public.pool_has_room(p_pool_id bigint)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select count(m.user_id) < max(p.seats)
+  from public.pooling p
+  left join public.pool_members m on m.pool_id = p.id
+  where p.id = p_pool_id;
+$$;
+
+drop policy if exists "Members are public" on public.pool_members;
+create policy "Members are public" on public.pool_members
+  for select using (true);
+
+drop policy if exists "Users join pools" on public.pool_members;
+create policy "Users join pools" on public.pool_members
+  for insert to authenticated
+  with check (
+    (select auth.uid()) = user_id
+    and public.pool_has_room(pool_id)
+    and not exists (
+      select 1 from public.pooling p
+      where p.id = pool_id and p.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "Users leave pools" on public.pool_members;
+create policy "Users leave pools" on public.pool_members
+  for delete to authenticated using ((select auth.uid()) = user_id);
